@@ -167,7 +167,7 @@ function mergeAdditionalItems (keyword, values, mergedSchema, schemas, options) 
 function getSchemaForProperty (schema, propertyName) {
   const { properties, patternProperties, additionalProperties } = schema
 
-  if (properties?.[propertyName] !== undefined) {
+  if (properties && Object.hasOwn(properties, propertyName) && properties[propertyName] !== undefined) {
     return properties[propertyName]
   }
 
@@ -182,7 +182,8 @@ function getSchemaForProperty (schema, propertyName) {
 }
 
 function mergeProperties (keyword, _values, mergedSchema, schemas, options) {
-  const foundProperties = {}
+  // No prototype: a property may be named "constructor" or "toString"
+  const foundProperties = Object.create(null)
   for (const currentSchema of schemas) {
     const properties = currentSchema.properties ?? {}
     for (const propertyName of Object.keys(properties)) {
@@ -202,16 +203,16 @@ function mergeProperties (keyword, _values, mergedSchema, schemas, options) {
     }
   }
 
-  const mergedProperties = {}
+  const mergedProperties = Object.create(null)
   for (const property of Object.keys(foundProperties)) {
     const propertySchemas = foundProperties[property]
     mergedProperties[property] = _mergeSchemas(propertySchemas, options)
   }
-  mergedSchema[keyword] = mergedProperties
+  mergedSchema[keyword] = { ...mergedProperties }
 }
 
 function mergeObjects (keyword, values, mergedSchema, _schemas, options) {
-  const objectsProperties = {}
+  const objectsProperties = Object.create(null)
 
   for (const properties of values) {
     for (const propertyName of Object.keys(properties)) {
@@ -222,14 +223,14 @@ function mergeObjects (keyword, values, mergedSchema, _schemas, options) {
     }
   }
 
-  const mergedProperties = {}
+  const mergedProperties = Object.create(null)
   for (const propertyName of Object.keys(objectsProperties)) {
     const propertySchemas = objectsProperties[propertyName]
     const mergedPropertySchema = _mergeSchemas(propertySchemas, options)
     mergedProperties[propertyName] = mergedPropertySchema
   }
 
-  mergedSchema[keyword] = mergedProperties
+  mergedSchema[keyword] = { ...mergedProperties }
 }
 
 function mergeIfThenElseSchemas (_keyword, _values, mergedSchema, schemas, options) {
@@ -263,7 +264,7 @@ function mergeIfThenElseSchemas (_keyword, _values, mergedSchema, schemas, optio
 }
 
 function mergeDependencies (keyword, values, mergedSchema) {
-  const mergedDependencies = {}
+  const mergedDependencies = Object.create(null)
   for (const dependencies of values) {
     for (const propertyName of Object.keys(dependencies)) {
       if (mergedDependencies[propertyName] === undefined) {
@@ -277,7 +278,7 @@ function mergeDependencies (keyword, values, mergedSchema) {
       }
     }
   }
-  mergedSchema[keyword] = mergedDependencies
+  mergedSchema[keyword] = { ...mergedDependencies }
 }
 
 function _mergeSchemas (schemas, options) {
